@@ -1,3 +1,10 @@
+import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
+import { toast } from 'react-toastify';
+
 // IBAN da empresa — alterar aqui se necessário
 const EMPRESA_IBAN = 'PT50 0000 0000 0000 0000 0000 0'; // ← substitui pelo IBAN real
 const EMPRESA_NOME = 'Nuno Robinson Unipessoal LDA';
