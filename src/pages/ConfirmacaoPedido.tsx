@@ -8,7 +8,7 @@ import { toast } from 'react-toastify';
 
 const EMPRESA_IBAN = 'PT50 0000 0000 0000 0000 0000 0'; // ← substitui pelo IBAN real
 const EMPRESA_NOME = 'Nuno Robinson Unipessoal LDA';
-const EMPRESA_LOJA = 'Rua Principal, Porto Santo — Seg a Sex 9h-18h';
+const EMPRESA_LOJA = 'Estrada Padre Silvano Ernesto Jardim, Porto Santo';
 
 const ConfirmacaoPedido = () => {
   const location = useLocation();
