@@ -66,35 +66,45 @@ const ProdutoDetalhes = () => {
   }
 
   const handleAddToCart = async (product) => {
-    const token = localStorage.getItem('token'); 
+    const token = localStorage.getItem('token');
 
     if (!token) {
-        toast.info('Token não encontrado, você precisa fazer login!');
-        return;
+      // Guest: guardar no localStorage
+      const existing = JSON.parse(localStorage.getItem('guestCart') || '[]');
+      const idx = existing.findIndex((i: any) => i.product_id === product.id);
+      if (idx >= 0) {
+        existing[idx].quantidade += 1;
+        existing[idx].preco_total = (parseFloat(existing[idx].preco_unitario) * existing[idx].quantidade).toFixed(2);
+      } else {
+        existing.push({
+          product_id: product.id,
+          service_id: null,
+          nome: product.nome,
+          preco_unitario: String(product.preco),
+          preco_total: String(product.preco),
+          quantidade: 1,
+          imagem_url: product.imagem_url || '',
+        });
+      }
+      localStorage.setItem('guestCart', JSON.stringify(existing));
+      toast.success('Produto adicionado ao carrinho!');
+      return;
     }
 
     try {
-        const headers = {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-        };
-
-        const bodyData = {
-            productId: product.id,
-            quantidade: 1,
-            precoUnitario: product.preco,
-        };
-
         const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/carrinho/add`, {
             method: 'POST',
-            headers,
-            body: JSON.stringify(bodyData),
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ productId: product.id, quantidade: 1, precoUnitario: product.preco }),
         });
 
         if (response.ok) {
             toast.success('Produto adicionado ao carrinho!');
         } else {
-            toast.error(`Erro ao adicionar produto ao carrinho, tens que fazer LOGIN!`);
+            toast.error('Erro ao adicionar produto ao carrinho.');
         }
     } catch (error) {
         console.error('Erro ao adicionar produto ao carrinho:', error);

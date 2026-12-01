@@ -10,19 +10,23 @@ const CartPage = () => {
   const [cartItems, setCartItems] = useState([]);
   const [cartId, setCartId] = useState(null);
   const [totalPrice, setTotalPrice] = useState(0);
-  const [montagem, setMontagem] = useState(false); // 🆕 Novo estado para a montagem
+  const [montagem, setMontagem] = useState(false);
   const navigate = useNavigate();
 
-  // 🚀 Carregar os produtos do carrinho
+  const isGuest = !localStorage.getItem('token');
+
+  // Carregar os produtos do carrinho
   useEffect(() => {
+    if (isGuest) {
+      // Carrinho guest: ler do localStorage
+      const guestCart = JSON.parse(localStorage.getItem('guestCart') || '[]');
+      setCartItems(guestCart);
+      return;
+    }
+
     const fetchCartItems = async () => {
       try {
         const token = localStorage.getItem('token');
-        if (!token) {
-          window.location.href = "/login";
-          return;
-        }
-
         const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/carrinho/listar`, {
           method: "GET",
           headers: {
@@ -36,22 +40,17 @@ const CartPage = () => {
           return;
         }
 
-        if (!response.ok) {
-          throw new Error("Erro ao buscar o carrinho");
-        }
+        if (!response.ok) throw new Error("Erro ao buscar o carrinho");
 
         const data = await response.json();
-        console.log("📦 Carrinho:", data.items);
         setCartItems(data.items);
         setCartId(data.cart_id);
-        // Opcional: Se o backend devolver o estado da montagem
-        // setMontagem(data.montagem || false);
       } catch (error) {
         console.error("Erro ao carregar o carrinho:", error);
       }
     };
 
-    fetchCartItems();    
+    fetchCartItems();
   }, []);
 
   // 🛒 Atualiza o preço total sempre que os itens ou a montagem mudam
@@ -64,21 +63,20 @@ const CartPage = () => {
   }, [cartItems, montagem]);
 
   const handleRemoveItem = async (id, isProduct) => {
+    if (isGuest) {
+      const updated = cartItems.filter(item => item.product_id !== id);
+      localStorage.setItem('guestCart', JSON.stringify(updated));
+      setCartItems(updated);
+      return;
+    }
     try {
       const token = localStorage.getItem('token');
-      if (!token) return;
-
       const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/carrinho/remover/${id}`, {
         method: 'DELETE',
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
+        headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ isProduct })
       });
-
       const result = await response.json();
-
       if (response.ok) {
         setCartItems(cartItems.filter(item =>
           (isProduct ? item.product_id !== id : item.service_id !== id)
@@ -93,29 +91,27 @@ const CartPage = () => {
     }
   };
 
-  // ➕ Aumentar quantidade
   const handleIncreaseQuantity = async (id, isProduct) => {
+    if (isGuest) {
+      const updated = cartItems.map(item =>
+        item.product_id === id
+          ? { ...item, quantidade: item.quantidade + 1, preco_total: (parseFloat(item.preco_unitario) * (item.quantidade + 1)).toFixed(2) }
+          : item
+      );
+      localStorage.setItem('guestCart', JSON.stringify(updated));
+      setCartItems(updated);
+      return;
+    }
     if (!cartId) return;
     try {
       const token = localStorage.getItem('token');
-      if (!token) return;
-
-      const body = {
-        cartId,
-        ...(isProduct ? { productId: id } : { serviceId: id })
-      };
-
+      const body = { cartId, ...(isProduct ? { productId: id } : { serviceId: id }) };
       const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/carrinho/aumentar`, {
         method: "POST",
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
+        headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify(body)
       });
-
       const updatedItem = await response.json();
-
       if (response.ok) {
         setCartItems(cartItems.map(item =>
           (item.product_id === id || item.service_id === id)
@@ -131,27 +127,28 @@ const CartPage = () => {
   };
 
   const handleDecreaseQuantity = async (id, isProduct) => {
+    if (isGuest) {
+      const item = cartItems.find(i => i.product_id === id);
+      if (!item || item.quantidade <= 1) return;
+      const updated = cartItems.map(i =>
+        i.product_id === id
+          ? { ...i, quantidade: i.quantidade - 1, preco_total: (parseFloat(i.preco_unitario) * (i.quantidade - 1)).toFixed(2) }
+          : i
+      );
+      localStorage.setItem('guestCart', JSON.stringify(updated));
+      setCartItems(updated);
+      return;
+    }
     if (!cartId) return;
     try {
       const token = localStorage.getItem('token');
-      if (!token) return;
-
-      const body = {
-        cartId,
-        ...(isProduct ? { productId: id } : { serviceId: id })
-      };
-
+      const body = { cartId, ...(isProduct ? { productId: id } : { serviceId: id }) };
       const response = await fetch(`${import.meta.env.VITE_BACKEND_URL}/api/carrinho/diminuir`, {
         method: "POST",
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Content-Type": "application/json"
-        },
+        headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify(body)
       });
-
       const updatedItem = await response.json();
-
       if (response.ok) {
         setCartItems(cartItems.map(item =>
           (item.product_id === id || item.service_id === id)
