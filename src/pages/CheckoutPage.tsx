@@ -6,7 +6,7 @@ import Footer from '../components/Footer';
 import { toast } from 'react-toastify';
 
 // IBAN da empresa — alterar aqui se necessário
-const EMPRESA_IBAN = 'PT50 0000 0000 0000 0000 0000 0'; // ← substitui pelo IBAN real
+const EMPRESA_IBAN = 'PT50 0018 0003 53631123020 10';
 const EMPRESA_NOME = 'Nuno Robinson Unipessoal LDA';
 const EMPRESA_LOJA = 'Estrada Padre Silvano Ernesto Jardim, Porto Santo';
 
